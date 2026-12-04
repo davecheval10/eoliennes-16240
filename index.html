@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wind Turbines within 30 km of 16240</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <style>
+    html, body, #map { height: 100%; margin: 0; padding: 0; }
+    .info { padding: 6px 8px; font: 14px/16px Arial, Helvetica, sans-serif; background: white; background: rgba(255,255,255,0.9); box-shadow: 0 0 15px rgba(0,0,0,0.2); border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    const center = [46.0802, 0.0837];
+    const map = L.map('map').setView(center, 10);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom: 18
+    }).addTo(map);
+
+    // 30 km circle
+    L.circle(center, {
+      color: 'blue',
+      weight: 2,
+      fillColor: 'blue',
+      fillOpacity: 0.08,
+      radius: 30000
+    }).addTo(map).bindPopup('30 km radius from 16240<br>La Forêt-de-Tessé');
+
+    // Center marker
+    L.marker(center, {
+      icon: L.divIcon({className: 'center-icon', html: '<div style="background:#e74c3c;width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 0 4px #000"></div>', iconSize: [14,14], iconAnchor: [7,7]})
+    }).addTo(map).bindPopup('<b>Center</b><br>16240 / La Forêt-de-Tessé');
+
+    const markers = L.markerClusterGroup();
+
+    fetch('turbines.json')
+      .then(r => r.json())
+      .then(turbines => {
+        turbines.forEach(t => {
+          const popup = `<b>Wind turbine</b><br>` +
+            (t.model ? `Model: ${t.model}<br>` : '') +
+            (t.power ? `Power: ${t.power}<br>` : '') +
+            (t.operator ? `Operator: ${t.operator}<br>` : '') +
+            `Lat: ${t.lat}<br>Lon: ${t.lon}`;
+          const m = L.marker([t.lat, t.lon], {
+            icon: L.divIcon({className: 'turbine-icon', html: '<div style="background:#27ae60;width:10px;height:10px;border-radius:50%;border:1px solid white;"></div>', iconSize: [10,10], iconAnchor: [5,5]})
+          }).bindPopup(popup);
+          markers.addLayer(m);
+        });
+        map.addLayer(markers);
+        document.title = `Wind Turbines (16240) — ${turbines.length} turbines`;
+      })
+      .catch(err => console.error(err));
+
+    // Info control
+    const info = L.control({position: 'topright'});
+    info.onAdd = function() {
+      const div = L.DomUtil.create('div', 'info');
+      div.innerHTML = '<b>Wind turbines</b><br>within 30 km of 16240<br>Green dots = turbines<br>Click clusters to zoom';
+      return div;
+    };
+    info.addTo(map);
+  </script>
+</body>
+</html>
